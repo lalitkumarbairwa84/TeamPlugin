@@ -39,27 +39,28 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
             return true;
         }
 
-        if (args.length == 0) {
+        List<String> argList = Arrays.asList(args);
+        if (argList.isEmpty()) {
             sendHelp(player);
             return true;
         }
 
-        String subCommand = args.toLowerCase();
+        String subCommand = argList.get(0).toLowerCase();
 
         switch (subCommand) {
-            case "create" -> handleCreate(player, args);
-            case "invite" -> handleInvite(player, args);
+            case "create" -> handleCreate(player, argList);
+            case "invite" -> handleInvite(player, argList);
             case "accept" -> handleAccept(player);
             case "disband" -> handleDisband(player);
             case "leave" -> handleLeave(player);
-            case "msg" -> handleMsg(player, args);
+            case "msg" -> handleMsg(player, argList);
             default -> sendHelp(player);
         }
         return true;
     }
 
-    private void handleCreate(Player player, String[] args) {
-        if (args.length < 2) {
+    private void handleCreate(Player player, List<String> args) {
+        if (args.size() < 2) {
             player.sendMessage(ChatColor.RED + "Use: /team create <team_name>");
             return;
         }
@@ -68,7 +69,7 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
             return;
         }
 
-        String teamName = args;
+        String teamName = args.get(1);
         if (teams.containsKey(teamName.toLowerCase())) {
             player.sendMessage(ChatColor.RED + "Ye team name pehle se liya ja chuka hai!");
             return;
@@ -82,8 +83,8 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
         player.sendMessage(ChatColor.GREEN + "Team '" + teamName + "' successfully ban gayi hai!");
     }
 
-    private void handleInvite(Player player, String[] args) {
-        if (args.length < 2) {
+    private void handleInvite(Player player, List<String> args) {
+        if (args.size() < 2) {
             player.sendMessage(ChatColor.RED + "Use: /team invite <member_name>");
             return;
         }
@@ -100,7 +101,7 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
             return;
         }
 
-        Player target = Bukkit.getPlayer(args);
+        Player target = Bukkit.getPlayer(args.get(1));
         if (target == null || !target.isOnline()) {
             player.sendMessage(ChatColor.RED + "Player online nahi hai!");
             return;
@@ -180,19 +181,19 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
         broadcastToTeam(team, player.getName() + " ne team chhod di hai.");
     }
 
-    private void handleMsg(Player player, String[] args) {
+    private void handleMsg(Player player, List<String> args) {
         String teamKey = playerTeams.get(player.getUniqueId());
         if (teamKey == null) {
             player.sendMessage(ChatColor.RED + "Aap kisi team me nahi hain!");
             return;
         }
 
-        if (args.length < 2) {
+        if (args.size() < 2) {
             player.sendMessage(ChatColor.RED + "Use: /team msg <message>");
             return;
         }
 
-        String message = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
+        String message = String.join(" ", args.subList(1, args.size()));
         TeamData team = teams.get(teamKey);
 
         String formattedMsg = ChatColor.AQUA + "[Team Chat] " + ChatColor.GOLD + player.getName() + ": " + ChatColor.WHITE + message;
@@ -259,8 +260,8 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
             String teamKey = playerTeams.get(target.getUniqueId());
             String teamDisplay = (teamKey != null) ? teams.get(teamKey).displayName : "None";
 
-            Team sbTeam = board.registerNewTeam("t_" + target.getName());
-            sbTeam.setSuffix(ChatColor.GOLD + teamDisplay);
+Team sbTeam = board.registerNewTeam("t_" + target.getName());
+sbTeam.setSuffix(ChatColor.GOLD + teamDisplay);
 sbTeam.addEntry(target.getName());
 Score score = obj.getScore(target.getName());
 score.setScore(0);
