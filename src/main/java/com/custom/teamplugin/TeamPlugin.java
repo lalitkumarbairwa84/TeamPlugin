@@ -261,3 +261,20 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
 
             Team sbTeam = board.registerNewTeam("t_" + target.getName());
             sbTeam.setSuffix(ChatColor.GOLD + teamDisplay);
+sbTeam.addEntry(target.getName());
+Score score = obj.getScore(target.getName());
+score.setScore(0);
+}
+viewer.setScoreboard(board);
+}
+private static class TeamData {
+final String displayName;
+final UUID leader;
+final Set members = new HashSet<>();
+TeamData(String displayName, UUID leader) {
+this.displayName = displayName;
+this.leader = leader;
+this.members.add(leader);
+}
+}
+}
