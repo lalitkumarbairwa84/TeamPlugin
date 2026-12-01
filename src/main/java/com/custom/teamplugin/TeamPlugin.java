@@ -1,8 +1,7 @@
 package com.custom.teamplugin;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -13,34 +12,28 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scoreboard.*;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 
 public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener {
 
-    // Team Name -> Team Data
     private final Map<String, TeamData> teams = new HashMap<>();
-    // Player UUID -> Team Name
     private final Map<UUID, String> playerTeams = new HashMap<>();
-    // Invited Player UUID -> Team Name
     private final Map<UUID, String> pendingInvites = new HashMap<>();
 
     @Override
     public void onEnable() {
         Objects.requireNonNull(getCommand("team")).setExecutor(this);
         getServer().getPluginManager().registerEvents(this, this);
-        
-        // Reload hone par online players ke nametag update karein
+
         for (Player player : Bukkit.getOnlinePlayers()) {
             updatePlayerDisplay(player);
         }
         getLogger().info("TeamPlugin successfully enabled!");
     }
 
-    // --- COMMANDS HANDLING ---
     @Override
-    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage("Ye command sirf players ke liye hai!");
             return true;
@@ -51,7 +44,7 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
             return true;
         }
 
-        String subCommand = args[0].toLowerCase();
+        String subCommand = args.toLowerCase();
 
         switch (subCommand) {
             case "create" -> handleCreate(player, args);
@@ -67,17 +60,17 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
 
     private void handleCreate(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage(Component.text("Use: /team create <team_name>", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Use: /team create <team_name>");
             return;
         }
         if (playerTeams.containsKey(player.getUniqueId())) {
-            player.sendMessage(Component.text("Aap pehle se ek team me hain!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Aap pehle se ek team me hain!");
             return;
         }
 
-        String teamName = args[1];
+        String teamName = args;
         if (teams.containsKey(teamName.toLowerCase())) {
-            player.sendMessage(Component.text("Ye team name pehle se liya ja chuka hai!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Ye team name pehle se liya ja chuka hai!");
             return;
         }
 
@@ -86,52 +79,52 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
         playerTeams.put(player.getUniqueId(), teamName.toLowerCase());
 
         updateAllDisplays();
-        player.sendMessage(Component.text("Team '" + teamName + "' successfully ban gayi hai!", NamedTextColor.GREEN));
+        player.sendMessage(ChatColor.GREEN + "Team '" + teamName + "' successfully ban gayi hai!");
     }
 
     private void handleInvite(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage(Component.text("Use: /team invite <member_name>", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Use: /team invite <member_name>");
             return;
         }
 
         String teamKey = playerTeams.get(player.getUniqueId());
         if (teamKey == null) {
-            player.sendMessage(Component.text("Aap kisi team me nahi hain!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Aap kisi team me nahi hain!");
             return;
         }
 
         TeamData team = teams.get(teamKey);
         if (!team.leader.equals(player.getUniqueId())) {
-            player.sendMessage(Component.text("Sirf team leader hi players ko invite kar sakta hai!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Sirf team leader hi players ko invite kar sakta hai!");
             return;
         }
 
-        Player target = Bukkit.getPlayer(args[1]);
+        Player target = Bukkit.getPlayer(args);
         if (target == null || !target.isOnline()) {
-            player.sendMessage(Component.text("Player online nahi hai!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Player online nahi hai!");
             return;
         }
 
         if (playerTeams.containsKey(target.getUniqueId())) {
-            player.sendMessage(Component.text("Ye player pehle se kisi team me hai!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Ye player pehle se kisi team me hai!");
             return;
         }
 
         pendingInvites.put(target.getUniqueId(), teamKey);
-        player.sendMessage(Component.text(target.getName() + " ko team invite bhej diya gaya hai!", NamedTextColor.GREEN));
-        target.sendMessage(Component.text("Aapko '" + team.displayName + "' team me invite kiya gaya hai! Join karne ke liye /team accept type karein.", NamedTextColor.YELLOW));
+        player.sendMessage(ChatColor.GREEN + target.getName() + " ko team invite bhej diya gaya hai!");
+        target.sendMessage(ChatColor.YELLOW + "Aapko '" + team.displayName + "' team me invite kiya gaya hai! Join karne ke liye /team accept type karein.");
     }
 
     private void handleAccept(Player player) {
         String teamKey = pendingInvites.remove(player.getUniqueId());
         if (teamKey == null || !teams.containsKey(teamKey)) {
-            player.sendMessage(Component.text("Aapke paas koi valid team invite nahi hai!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Aapke paas koi valid team invite nahi hai!");
             return;
         }
 
         if (playerTeams.containsKey(player.getUniqueId())) {
-            player.sendMessage(Component.text("Aap pehle se ek team me hain!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Aap pehle se ek team me hain!");
             return;
         }
 
@@ -146,13 +139,13 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
     private void handleDisband(Player player) {
         String teamKey = playerTeams.get(player.getUniqueId());
         if (teamKey == null) {
-            player.sendMessage(Component.text("Aap kisi team me nahi hain!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Aap kisi team me nahi hain!");
             return;
         }
 
         TeamData team = teams.get(teamKey);
         if (!team.leader.equals(player.getUniqueId())) {
-            player.sendMessage(Component.text("Sirf team leader hi team disband kar sakta hai!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Sirf team leader hi team disband kar sakta hai!");
             return;
         }
 
@@ -169,13 +162,13 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
     private void handleLeave(Player player) {
         String teamKey = playerTeams.get(player.getUniqueId());
         if (teamKey == null) {
-            player.sendMessage(Component.text("Aap kisi team me nahi hain!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Aap kisi team me nahi hain!");
             return;
         }
 
         TeamData team = teams.get(teamKey);
         if (team.leader.equals(player.getUniqueId())) {
-            player.sendMessage(Component.text("Aap leader hain! Team chhodne ke liye /team disband ka use karein.", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Aap leader hain! Team chhodne ke liye /team disband ka use karein.");
             return;
         }
 
@@ -183,28 +176,26 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
         playerTeams.remove(player.getUniqueId());
 
         updateAllDisplays();
-        player.sendMessage(Component.text("Aapne team chhod di hai.", NamedTextColor.YELLOW));
+        player.sendMessage(ChatColor.YELLOW + "Aapne team chhod di hai.");
         broadcastToTeam(team, player.getName() + " ne team chhod di hai.");
     }
 
     private void handleMsg(Player player, String[] args) {
         String teamKey = playerTeams.get(player.getUniqueId());
         if (teamKey == null) {
-            player.sendMessage(Component.text("Aap kisi team me nahi hain!", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Aap kisi team me nahi hain!");
             return;
         }
 
         if (args.length < 2) {
-            player.sendMessage(Component.text("Use: /team msg <message>", NamedTextColor.RED));
+            player.sendMessage(ChatColor.RED + "Use: /team msg <message>");
             return;
         }
 
         String message = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
         TeamData team = teams.get(teamKey);
 
-        Component formattedMsg = Component.text("[Team Chat] ", NamedTextColor.AQUA)
-                .append(Component.text(player.getName() + ": ", NamedTextColor.GOLD))
-                .append(Component.text(message, NamedTextColor.WHITE));
+        String formattedMsg = ChatColor.AQUA + "[Team Chat] " + ChatColor.GOLD + player.getName() + ": " + ChatColor.WHITE + message;
 
         for (UUID memberId : team.members) {
             Player member = Bukkit.getPlayer(memberId);
@@ -215,7 +206,7 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
     }
 
     private void broadcastToTeam(TeamData team, String msg) {
-        Component text = Component.text("[Team] " + msg, NamedTextColor.YELLOW);
+        String text = ChatColor.YELLOW + "[Team] " + msg;
         for (UUID memberId : team.members) {
             Player member = Bukkit.getPlayer(memberId);
             if (member != null && member.isOnline()) {
@@ -225,16 +216,15 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
     }
 
     private void sendHelp(Player player) {
-        player.sendMessage(Component.text("--- Team Commands ---", NamedTextColor.GOLD));
-        player.sendMessage(Component.text("/team create <name> - Nayi team banayein", NamedTextColor.YELLOW));
-        player.sendMessage(Component.text("/team invite <player> - Player ko invite karein", NamedTextColor.YELLOW));
-        player.sendMessage(Component.text("/team accept - Invite accept karein", NamedTextColor.YELLOW));
-        player.sendMessage(Component.text("/team leave - Team chhodein", NamedTextColor.YELLOW));
-        player.sendMessage(Component.text("/team disband - Team delete karein (Leader only)", NamedTextColor.YELLOW));
-        player.sendMessage(Component.text("/team msg <message> - Team chat me baat karein", NamedTextColor.YELLOW));
+        player.sendMessage(ChatColor.GOLD + "--- Team Commands ---");
+        player.sendMessage(ChatColor.YELLOW + "/team create <name> - Nayi team banayein");
+        player.sendMessage(ChatColor.YELLOW + "/team invite <player> - Player ko invite karein");
+        player.sendMessage(ChatColor.YELLOW + "/team accept - Invite accept karein");
+        player.sendMessage(ChatColor.YELLOW + "/team leave - Team chhodein");
+        player.sendMessage(ChatColor.YELLOW + "/team disband - Team delete karein (Leader only)");
+        player.sendMessage(ChatColor.YELLOW + "/team msg <message> - Team chat me baat karein");
     }
 
-    // --- EVENTS (NO FRIENDLY FIRE & DISPLAY UPDATE) ---
     @EventHandler
     public void onPlayerDamage(EntityDamageByEntityEvent event) {
         if (event.getEntity() instanceof Player victim && event.getDamager() instanceof Player attacker) {
@@ -242,3 +232,32 @@ public class TeamPlugin extends JavaPlugin implements CommandExecutor, Listener 
             String attackerTeam = playerTeams.get(attacker.getUniqueId());
 
             if (victimTeam != null && victimTeam.equals(attackerTeam)) {
+                event.setCancelled(true);
+                attacker.sendMessage(ChatColor.RED + "Aap apne team member ko nahi maar sakte!");
+            }
+        }
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        updateAllDisplays();
+    }
+
+    private void updateAllDisplays() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            updatePlayerDisplay(player);
+        }
+    }
+
+    private void updatePlayerDisplay(Player viewer) {
+        Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
+
+        Objective obj = board.registerNewObjective("teamDisplay", Criteria.DUMMY, ChatColor.RED + "⚔️ team = ");
+        obj.setDisplaySlot(DisplaySlot.BELOW_NAME);
+
+        for (Player target : Bukkit.getOnlinePlayers()) {
+            String teamKey = playerTeams.get(target.getUniqueId());
+            String teamDisplay = (teamKey != null) ? teams.get(teamKey).displayName : "None";
+
+            Team sbTeam = board.registerNewTeam("t_" + target.getName());
+            sbTeam.setSuffix(ChatColor.GOLD + teamDisplay);
